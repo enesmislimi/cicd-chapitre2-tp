@@ -1,4 +1,4 @@
-const { capitalize, calculateAverage, slugify, clamp, sortStudents } = require('../src/utils');
+const { capitalize, calculateAverage, slugify, clamp, sortStudents, parsePrice, groupBy } = require('../src/utils');
 
 describe('Fonctions utilitaires', () => {
 
@@ -115,6 +115,60 @@ describe('Fonctions utilitaires', () => {
         test('8. should default to ascending order', () => {
             const sorted = sortStudents(students, 'grade');
             expect(sorted[0].name).toBe('Bob'); // 12 (ascendant par défaut)
+        });
+    });
+
+    // --- BONUS A5 ---
+    describe('parsePrice', () => {
+        test('should parse standard decimal numbers', () => {
+            expect(parsePrice("12.99")).toBe(12.99);
+            expect(parsePrice(12.99)).toBe(12.99);
+        });
+        test('should handle commas instead of dots', () => {
+            expect(parsePrice("12,99")).toBe(12.99);
+        });
+        test('should ignore currency symbols and spaces', () => {
+            expect(parsePrice("12.99 €")).toBe(12.99);
+            expect(parsePrice("€12.99")).toBe(12.99);
+        });
+        test('should return 0 for "gratuit"', () => {
+            expect(parsePrice("gratuit")).toBe(0);
+            expect(parsePrice(" GRATUIT ")).toBe(0); // Test robuste
+        });
+        test('should return null for invalid, negative, or null inputs', () => {
+            expect(parsePrice("abc")).toBeNull();
+            expect(parsePrice("-5.00")).toBeNull();
+            expect(parsePrice(null)).toBeNull();
+        });
+    });
+
+    // --- BONUS A6 ---
+    describe('groupBy', () => {
+        const data = [
+            { role: 'admin', name: 'Alice' },
+            { role: 'user', name: 'Bob' },
+            { role: 'admin', name: 'Charlie' }
+        ];
+
+        test('should group items by a given key', () => {
+            const expected = {
+                admin: [
+                    { role: 'admin', name: 'Alice' }, 
+                    { role: 'admin', name: 'Charlie' }
+                ],
+                user: [
+                    { role: 'user', name: 'Bob' }
+                ]
+            };
+            expect(groupBy(data, 'role')).toEqual(expected);
+        });
+
+        test('should handle empty arrays', () => {
+            expect(groupBy([], 'role')).toEqual({});
+        });
+
+        test('should handle null input', () => {
+            expect(groupBy(null, 'role')).toEqual({});
         });
     });
 });

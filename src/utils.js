@@ -46,11 +46,50 @@ function sortStudents(students, sortBy, order = 'asc') {
     });
 }
 
+function parsePrice(input) {
+    if (input === null || input === undefined) return null;
+    
+    // Si c'est une chaîne de caractères, on vérifie si c'est "gratuit"
+    if (typeof input === 'string') {
+        if (input.toLowerCase().trim() === 'gratuit') return 0;
+    }
+
+    // On convertit tout en chaîne pour le nettoyage
+    let str = String(input)
+        .replace(/[€\s]/g, '') // Supprime le symbole € et les espaces
+        .replace(',', '.');    // Remplace la virgule par un point
+
+    let num = parseFloat(str);
+
+    // Si ce n'est pas un nombre valide ou s'il est négatif
+    if (isNaN(num) || num < 0) return null;
+    
+    return num;
+}
+
+function groupBy(array, key) {
+    if (!array || !Array.isArray(array)) return {};
+    
+    // On utilise la puissance de .reduce() pour regrouper
+    return array.reduce((acc, item) => {
+        const group = item[key];
+        // Si le groupe n'existe pas encore, on crée un tableau vide
+        if (!acc[group]) {
+            acc[group] = [];
+        }
+        // On pousse l'élément dans son groupe
+        acc[group].push(item);
+        return acc;
+    }, {});
+}
+
 // On exporte les fonctions pour pouvoir les tester
 module.exports = {
     capitalize,
     calculateAverage,
     slugify,
     clamp,
-    sortStudents
+    sortStudents,
+    parsePrice,
+    groupBy
 };
