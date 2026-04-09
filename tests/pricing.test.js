@@ -1,4 +1,4 @@
-const { calculateDeliveryFee } = require('../src/pricing');
+const { calculateDeliveryFee, applyPromoCode } = require('../src/pricing');
 
 describe('Fonction 1 : calculateDeliveryFee', () => {
 
@@ -57,5 +57,62 @@ describe('Fonction 1 : calculateDeliveryFee', () => {
 
     it('devrait valider le calcul précis max : 10 km, 6 kg = 7.00', () => {
         expect(calculateDeliveryFee(10, 6)).toBe(7.00);
+    });
+});
+
+
+describe('Fonction 2 : applyPromoCode', () => {
+    // Fausse base de données pour nos tests
+    const mockDb = [
+        { code: "POURCENT20", type: "percentage", value: 20, minOrder: 15.00, expiresAt: "2099-12-31" },
+        { code: "FIXE5", type: "fixed", value: 5, minOrder: 10.00, expiresAt: "2099-12-31" },
+        { code: "EXPIRE", type: "fixed", value: 5, minOrder: 10.00, expiresAt: "2020-01-01" },
+        { code: "TROPFORT", type: "fixed", value: 50, minOrder: 10.00, expiresAt: "2099-12-31" },
+        { code: "SANS_MIN", type: "percentage", value: 10, minOrder: 0, expiresAt: "2099-12-31" }
+    ];
+
+    it('devrait appliquer une réduction en pourcentage (20% de 50€ = 40€)', () => {
+        expect(applyPromoCode(50, "POURCENT20", mockDb)).toBe(40);
+    });
+
+    it('devrait appliquer une réduction fixe (30€ - 5€ = 25€)', () => {
+        expect(applyPromoCode(30, "FIXE5", mockDb)).toBe(25);
+    });
+
+    it('devrait accepter le code si le minOrder est atteint pile poil', () => {
+        expect(applyPromoCode(15, "POURCENT20", mockDb)).toBe(12);
+    });
+
+    it('devrait jeter une erreur si le code est expiré', () => {
+        expect(() => applyPromoCode(30, "EXPIRE", mockDb)).toThrow("Code promo expiré");
+    });
+
+    it('devrait jeter une erreur si la commande est sous le minOrder', () => {
+        expect(() => applyPromoCode(10, "POURCENT20", mockDb)).toThrow("Minimum de commande non atteint");
+    });
+
+    it('devrait jeter une erreur si le code est inconnu', () => {
+        expect(() => applyPromoCode(30, "NOUVEAUCODE", mockDb)).toThrow("Code promo inconnu");
+    });
+
+    it('ne devrait jamais renvoyer un total négatif avec un code fixe', () => {
+        // 15€ - 50€ = -35€ -> doit ramener à 0
+        expect(applyPromoCode(15, "TROPFORT", mockDb)).toBe(0);
+    });
+
+    it('devrait renvoyer 0 si le sous-total de base est 0', () => {
+    expect(applyPromoCode(0, "SANS_MIN", mockDb)).toBe(0); 
+    });
+
+    it('devrait retourner le prix de base si promoCode est null', () => {
+        expect(applyPromoCode(50, null, mockDb)).toBe(50);
+    });
+
+    it('devrait retourner le prix de base si promoCode est vide', () => {
+        expect(applyPromoCode(50, "", mockDb)).toBe(50);
+    });
+
+    it('devrait jeter une erreur si le sous-total est négatif', () => {
+        expect(() => applyPromoCode(-10, "FIXE5", mockDb)).toThrow("Le sous-total ne peut pas être négatif");
     });
 });
