@@ -1,30 +1,32 @@
-function calculatePricing(foodPrice, distanceInKm, hourOfDay) {
-    // 1. Validation des données
-    if (foodPrice < 0) throw new Error('Prix invalide');
-    if (distanceInKm < 0) throw new Error('Distance invalide');
-
-    // 2. Calcul des frais de base (2€ + 1€/km)
-    let deliveryFee = 2 + (distanceInKm * 1);
-
-    // 3. Majoration de nuit (entre 22h et 6h)
-    // hourOfDay est un entier de 0 à 23. La nuit c'est >= 22 OU <= 6
-    if (hourOfDay >= 22 || hourOfDay <= 6) {
-        deliveryFee = deliveryFee * 1.5;
+function calculateDeliveryFee(distance, weight) {
+    // 1. Gestion des erreurs (valeurs négatives)
+    if (distance < 0 || weight < 0) {
+        throw new Error("La distance et le poids ne peuvent pas être négatifs");
     }
 
-    // 4. Livraison gratuite si la commande dépasse 50€
-    if (foodPrice >= 50) {
-        deliveryFee = 0;
+    // 2. Vérification de la zone de livraison
+    if (distance > 10) {
+        throw new Error("Livraison refusée (hors zone)"); 
+        // Note : le TP dit "retourne null ou erreur", 
+        // jeter une erreur est une meilleure pratique en JS !
     }
 
-    // 5. On retourne le reçu détaillé
-    return {
-        foodPrice: foodPrice,
-        deliveryFee: deliveryFee,
-        total: foodPrice + deliveryFee
-    };
+    // 3. Frais de base
+    let fee = 2.00;
+
+    // 4. Supplément distance (au-delà de 3 km)
+    if (distance > 3) {
+        // On ne facture que les kilomètres au-dessus de 3
+        fee += (distance - 3) * 0.50;
+    }
+
+    // 5. Supplément poids (strictement supérieur à 5 kg)
+    if (weight > 5) {
+        fee += 1.50;
+    }
+
+    // On s'assure d'arrondir à 2 décimales pour éviter les bugs liés aux calculs de flottants en JS (ex: 2.0000000000004)
+    return Number(fee.toFixed(2));
 }
 
-module.exports = {
-    calculatePricing
-};
+module.exports = { calculateDeliveryFee };

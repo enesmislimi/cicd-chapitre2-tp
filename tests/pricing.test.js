@@ -1,46 +1,61 @@
-const { calculatePricing } = require('../src/pricing');
+const { calculateDeliveryFee } = require('../src/pricing');
 
-describe('Moteur de tarification - calculatePricing', () => {
-    
-    test('1. Livraison standard de jour (ex: 3km = 5€ de frais)', () => {
-        // Nourriture: 20€, Distance: 3km, Heure: 14h
-        const result = calculatePricing(20, 3, 14);
-        expect(result.foodPrice).toBe(20);
-        expect(result.deliveryFee).toBe(5); // 2€ base + (3 * 1€)
-        expect(result.total).toBe(25);
+describe('Fonction 1 : calculateDeliveryFee', () => {
+
+    it('devrait retourner le prix de base pour une courte distance et un poids léger', () => {
+        // 2 km, 1 kg -> 2.00€
+        expect(calculateDeliveryFee(2, 1)).toBe(2.00);
     });
 
-    test('2. Majoration de nuit (ex: 3km la nuit = 7.50€ de frais)', () => {
-        // Nourriture: 20€, Distance: 3km, Heure: 23h (nuit)
-        const result = calculatePricing(20, 3, 23);
-        expect(result.foodPrice).toBe(20);
-        expect(result.deliveryFee).toBe(7.5); // 5€ * 1.5
-        expect(result.total).toBe(27.5);
+    it('devrait calculer le prix pour une distance moyenne (7 km, 3 kg)', () => {
+        // 7 km -> base 2.00 + (4 * 0.50) = 4.00€
+        expect(calculateDeliveryFee(7, 3)).toBe(4.00);
     });
 
-    test('3. Majoration de nuit tôt le matin (ex: 2h du matin)', () => {
-        const result = calculatePricing(20, 3, 2);
-        expect(result.deliveryFee).toBe(7.5);
+    it('devrait ajouter le supplément poids (5 km, 8 kg)', () => {
+        // 5 km -> base 2.00 + (2 * 0.50) = 3.00€
+        // 8 kg -> supplément 1.50€ -> 4.50€
+        expect(calculateDeliveryFee(5, 8)).toBe(4.50);
     });
 
-    test('4. Livraison gratuite si nourriture > 50€ (jour)', () => {
-        // Nourriture: 55€, Distance: 10km (devrait coûter 12€ de frais), Heure: 14h
-        const result = calculatePricing(55, 10, 14);
-        expect(result.deliveryFee).toBe(0);
-        expect(result.total).toBe(55);
+    it('ne devrait pas facturer de supplément pour exactement 3 km', () => {
+        // Exactement 3 km -> base uniquement
+        expect(calculateDeliveryFee(3, 2)).toBe(2.00);
     });
 
-    test('5. Livraison gratuite si nourriture > 50€ (même la nuit)', () => {
-        const result = calculatePricing(55, 10, 23);
-        expect(result.deliveryFee).toBe(0);
-        expect(result.total).toBe(55);
+    it('devrait accepter la commande à la limite exacte de 10 km', () => {
+        // 10 km -> base 2.00 + (7 * 0.50) = 5.50€
+        expect(calculateDeliveryFee(10, 2)).toBe(5.50);
     });
 
-    test('6. Erreur si la distance est négative', () => {
-        expect(() => calculatePricing(20, -5, 14)).toThrow('Distance invalide');
+    it('ne devrait pas facturer de supplément poids pour exactement 5 kg', () => {
+        // Exactement 5 kg -> pas de supplément
+        // 4 km -> base 2.00 + (1 * 0.50) = 2.50€
+        expect(calculateDeliveryFee(4, 5)).toBe(2.50);
     });
 
-    test('7. Erreur si le prix de la nourriture est négatif', () => {
-        expect(() => calculatePricing(-10, 5, 14)).toThrow('Prix invalide');
+    it('devrait jeter une erreur pour une distance > 10 km (15 km)', () => {
+        expect(() => calculateDeliveryFee(15, 2)).toThrow("Livraison refusée");
+    });
+
+    it('devrait jeter une erreur pour une distance négative', () => {
+        expect(() => calculateDeliveryFee(-5, 2)).toThrow("ne peuvent pas être négatifs");
+    });
+
+    it('devrait jeter une erreur pour un poids négatif', () => {
+        expect(() => calculateDeliveryFee(5, -2)).toThrow("ne peuvent pas être négatifs");
+    });
+
+    it('devrait accepter une distance de 0 km', () => {
+        // Distance 0 = valide (par exemple livraison dans le même bâtiment)
+        expect(calculateDeliveryFee(0, 1)).toBe(2.00);
+    });
+
+    it('devrait valider le calcul précis : 6 km, 2 kg = 3.50', () => {
+        expect(calculateDeliveryFee(6, 2)).toBe(3.50);
+    });
+
+    it('devrait valider le calcul précis max : 10 km, 6 kg = 7.00', () => {
+        expect(calculateDeliveryFee(10, 6)).toBe(7.00);
     });
 });
