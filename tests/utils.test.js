@@ -1,4 +1,4 @@
-const { capitalize, calculateAverage, slugify, clamp } = require('../src/utils');
+const { capitalize, calculateAverage, slugify, clamp, sortStudents } = require('../src/utils');
 
 describe('Fonctions utilitaires', () => {
 
@@ -63,6 +63,58 @@ describe('Fonctions utilitaires', () => {
         });
         test('should handle edge cases with zeros', () => {
             expect(clamp(0, 0, 0)).toBe(0);
+        });
+    });
+
+    describe('sortStudents', () => {
+        const students = [
+            { name: 'Alice', grade: 15, age: 22 },
+            { name: 'Bob', grade: 12, age: 25 },
+            { name: 'Charlie', grade: 18, age: 20 }
+        ];
+
+        test('1. should sort students by grade ascending', () => {
+            const sorted = sortStudents(students, 'grade', 'asc');
+            expect(sorted[0].name).toBe('Bob'); // 12
+            expect(sorted[1].name).toBe('Alice'); // 15
+            expect(sorted[2].name).toBe('Charlie'); // 18
+        });
+
+        test('2. should sort students by grade descending', () => {
+            const sorted = sortStudents(students, 'grade', 'desc');
+            expect(sorted[0].name).toBe('Charlie'); // 18
+            expect(sorted[2].name).toBe('Bob'); // 12
+        });
+
+        test('3. should sort students by name ascending', () => {
+            const sorted = sortStudents(students, 'name', 'asc');
+            expect(sorted[0].name).toBe('Alice');
+            expect(sorted[2].name).toBe('Charlie');
+        });
+
+        test('4. should sort students by age ascending', () => {
+            const sorted = sortStudents(students, 'age', 'asc');
+            expect(sorted[0].name).toBe('Charlie'); // 20
+            expect(sorted[2].name).toBe('Bob'); // 25
+        });
+
+        test('5. should return empty array for null input', () => {
+            expect(sortStudents(null, 'grade')).toEqual([]);
+        });
+
+        test('6. should return empty array for empty input', () => {
+            expect(sortStudents([], 'grade')).toEqual([]);
+        });
+
+        test('7. should not modify the original array', () => {
+            const sorted = sortStudents(students, 'grade', 'desc');
+            // Vérifie que c'est une copie en mémoire, pas le même tableau
+            expect(sorted).not.toBe(students); 
+        });
+
+        test('8. should default to ascending order', () => {
+            const sorted = sortStudents(students, 'grade');
+            expect(sorted[0].name).toBe('Bob'); // 12 (ascendant par défaut)
         });
     });
 });
