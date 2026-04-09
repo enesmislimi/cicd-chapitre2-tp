@@ -1,0 +1,25 @@
+{
+  "name": "cicd-chapitre2-tp",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/enesmislimi/cicd-chapitre2-tp.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/enesmislimi/cicd-chapitre2-tp/issues"
+  },
+  "homepage": "https://github.com/enesmislimi/cicd-chapitre2-tp#readme",
+  "devDependencies": {
+    "eslint": "^8.57.1",
+    "jest": "^30.3.0"
+  }
+}
