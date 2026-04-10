@@ -67,6 +67,37 @@ function applyPromoCode(subtotal, promoCode, promoCodes) {
     return Math.max(totalAfterDiscount, 0);
 }
 
+function calculateSurge(hour, dayOfWeek) {
+    // Normalisation du jour pour éviter les erreurs de majuscules/espaces
+    const day = dayOfWeek.toLowerCase().trim();
+    
+    // Fermé avant 10h et à partir de 22h
+    if (hour < 10 || hour >= 22) {
+        return 0;
+    }
+
+    if (day === 'dimanche') {
+        return 1.2;
+    }
+
+    if (day === 'vendredi' || day === 'samedi') {
+        // Soirée week-end
+        if (hour >= 19 && hour < 22) return 1.8;
+        return 1.0; 
+    }
+
+    if (['lundi', 'mardi', 'mercredi', 'jeudi'].includes(day)) {
+        // Déjeuner
+        if (hour >= 12 && hour < 13.5) return 1.3;
+        // Dîner
+        if (hour >= 19 && hour < 21) return 1.5;
+        // Normal (10h-11h30, 14h-18h, etc.)
+        return 1.0;
+    }
+
+    // Sécurité si un jour invalide est renseigné
+    throw new Error("Jour de la semaine invalide");
+}
 
 
-module.exports = { calculateDeliveryFee, applyPromoCode };
+module.exports = { calculateDeliveryFee, applyPromoCode, calculateSurge };

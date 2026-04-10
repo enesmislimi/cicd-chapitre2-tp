@@ -1,4 +1,4 @@
-const { calculateDeliveryFee, applyPromoCode } = require('../src/pricing');
+const { calculateDeliveryFee, applyPromoCode, calculateSurge } = require('../src/pricing');
 
 describe('Fonction 1 : calculateDeliveryFee', () => {
 
@@ -114,5 +114,50 @@ describe('Fonction 2 : applyPromoCode', () => {
 
     it('devrait jeter une erreur si le sous-total est négatif', () => {
         expect(() => applyPromoCode(-10, "FIXE5", mockDb)).toThrow("Le sous-total ne peut pas être négatif");
+    });
+});
+
+
+describe('Fonction 3 : calculateSurge', () => {
+
+    it('devrait retourner 1.0 (normal) un mardi à 15h', () => {
+        expect(calculateSurge(15, 'mardi')).toBe(1.0);
+    });
+
+    it('devrait retourner 1.3 (déjeuner) un mercredi à 12h30', () => {
+        expect(calculateSurge(12.5, 'mercredi')).toBe(1.3);
+    });
+
+    it('devrait retourner 1.5 (dîner) un jeudi à 20h', () => {
+        expect(calculateSurge(20, 'jeudi')).toBe(1.5);
+    });
+
+    it('devrait retourner 1.8 (soirée week-end) un vendredi à 21h', () => {
+        expect(calculateSurge(21, 'vendredi')).toBe(1.8);
+    });
+
+    it('devrait retourner 1.2 (dimanche) un dimanche à 14h', () => {
+        expect(calculateSurge(14, 'dimanche')).toBe(1.2);
+    });
+
+    it('devrait retourner 1.0 à 11h30 pile (fin du matin normal, avant déjeuner)', () => {
+        // À 11.5 (11h30), on n'est pas encore >= 12, donc normal
+        expect(calculateSurge(11.5, 'lundi')).toBe(1.0);
+    });
+
+    it('devrait retourner 1.5 à 19h00 pile en semaine (début du dîner)', () => {
+        expect(calculateSurge(19, 'mardi')).toBe(1.5);
+    });
+
+    it('devrait retourner 0 (fermé) à 9h59', () => {
+        expect(calculateSurge(9.99, 'jeudi')).toBe(0);
+    });
+
+    it('devrait retourner 0 (fermé) à 22h00 pile', () => {
+        expect(calculateSurge(22, 'samedi')).toBe(0);
+    });
+
+    it('devrait accepter les jours avec des majuscules', () => {
+        expect(calculateSurge(14, 'Dimanche')).toBe(1.2);
     });
 });
