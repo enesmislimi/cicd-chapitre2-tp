@@ -1,4 +1,4 @@
-const { calculateDeliveryFee, applyPromoCode, calculateSurge } = require('../src/pricing');
+const { calculateDeliveryFee, applyPromoCode, calculateSurge, calculateOrderTotal } = require('../src/pricing');
 
 describe('Fonction 1 : calculateDeliveryFee', () => {
 
@@ -160,4 +160,82 @@ describe('Fonction 3 : calculateSurge', () => {
     it('devrait accepter les jours avec des majuscules', () => {
         expect(calculateSurge(14, 'Dimanche')).toBe(1.2);
     });
+});
+
+describe('Fonction 4 : calculateOrderTotal', () => {
+
+    // On prépare des données réutilisables pour nos tests
+    const mockDb = [
+        { code: "REDUC20", type: "percentage", value: 20, minOrder: 15.00, expiresAt: "2099-12-31" }
+    ];
+    
+    const normalItems = [
+        { name: "Pizza", price: 12.50, quantity: 2 } // Sous-total = 25.00€
+    ];
+
+    it('devrait calculer une commande normale sans promo (Mardi 15h, 5km)', () => {
+        // Livraison 5km, 2kg = 2.00 + (2 * 0.50) = 3.00€
+        // Surge Mardi 15h = 1.0 -> Frais finaux = 3.00€
+        // Total = 25.00 + 3.00 = 28.00€
+        const result = calculateOrderTotal(normalItems, 5, 2, null, 15, 'mardi', mockDb);
+        expect(result.total).toBe(28.00);
+    });
+
+    it('devrait calculer une commande avec code promo et surge pricing (Vendredi 20h)', () => {
+        // Promo 20% sur 25.00€ = -5.00€ (Nouveau sous-total = 20.00€)
+        // Livraison 5km, 2kg = 3.00€
+        // Surge Vendredi 20h = 1.8 -> Frais finaux = 3.00 * 1.8 = 5.40€
+        // Total = 20.00 + 5.40 = 25.40€
+        const result = calculateOrderTotal(normalItems, 5, 2, "REDUC20", 20, 'vendredi', mockDb);
+        expect(result.total).toBe(25.40);
+        expect(result.discount).toBe(5.00);
+        expect(result.deliveryFee).toBe(5.40);
+    });
+
+    it('devrait jeter une erreur si le panier est vide', () => {
+        expect(() => calculateOrderTotal([], 5, 2, null, 15, 'mardi', mockDb)).toThrow("Le panier est vide");
+    });
+
+    it('devrait jeter une erreur si le panier est null', () => {
+        expect(() => calculateOrderTotal(null, 5, 2, null, 15, 'mardi', mockDb)).toThrow("Le panier est vide");
+    });
+
+    it('devrait jeter une erreur si un article a un prix négatif', () => {
+        const badItems = [{ name: "Bug", price: -10, quantity: 1 }];
+        expect(() => calculateOrderTotal(badItems, 5, 2, null, 15, 'mardi', mockDb)).toThrow("Un article a un prix négatif");
+    });
+
+    it('devrait jeter une erreur si le restaurant est fermé (ex: 23h)', () => {
+        expect(() => calculateOrderTotal(normalItems, 5, 2, null, 23, 'mardi', mockDb)).toThrow("Le restaurant est fermé");
+    });
+
+    it('devrait jeter une erreur si la distance est hors zone (> 10km)', () => {
+        // L'erreur va remonter directement depuis ta Fonction 1 !
+        expect(() => calculateOrderTotal(normalItems, 15, 2, null, 15, 'mardi', mockDb)).toThrow("Livraison refusée");
+    });
+
+    it('devrait vérifier que subtotal + deliveryFee = total (sans promo)', () => {
+        const result = calculateOrderTotal(normalItems, 5, 2, null, 15, 'mardi', mockDb);
+        expect(result.subtotal + result.deliveryFee).toBe(result.total);
+        expect(result.discount).toBe(0); // Sans promo, le discount doit être 0
+    });
+
+    it('devrait vérifier que le surge ne s\'applique qu\'à la livraison', () => {
+        // En heure de pointe, le sous-total des pizzas ne doit pas augmenter, seule la livraison augmente
+        const result = calculateOrderTotal(normalItems, 5, 2, null, 20, 'vendredi', mockDb);
+        expect(result.subtotal).toBe(25.00); // Reste 25.00
+        expect(result.surge).toBe(1.8);
+    });
+
+    it('devrait retourner un objet avec la structure exacte demandée', () => {
+        const result = calculateOrderTotal(normalItems, 5, 2, "REDUC20", 15, 'mardi', mockDb);
+        
+        // On vérifie que toutes les clés existent
+        expect(result).toHaveProperty('subtotal');
+        expect(result).toHaveProperty('discount');
+        expect(result).toHaveProperty('deliveryFee');
+        expect(result).toHaveProperty('surge');
+        expect(result).toHaveProperty('total');
+    });
+
 });

@@ -99,5 +99,49 @@ function calculateSurge(hour, dayOfWeek) {
     throw new Error("Jour de la semaine invalide");
 }
 
+function calculateOrderTotal(items, distance, weight, promoCode, hour, dayOfWeek, promoCodes) {
+    // Sécurité de base : si le panier est vide ou n'existe pas
+    if (!items || items.length === 0) {
+        throw new Error("Le panier est vide");
+    }
 
-module.exports = { calculateDeliveryFee, applyPromoCode, calculateSurge };
+    // 1. Calcul du sous-total
+    let subtotal = 0;
+
+    for (const item of items) {
+        if (item.price < 0) throw new Error("Un article a un prix négatif");
+        subtotal += item.price * item.quantity;
+    }
+
+    // Appliquer le code promo
+    const totalAfterPromo = applyPromoCode(subtotal, promoCode, promoCodes);
+    const discount = subtotal - totalAfterPromo;
+
+    // 3. Calcul de la livraison de base
+    const baseDeliveryFee = calculateDeliveryFee(distance, weight);
+    
+    // 4. Calcul du multiplicateur d'heure (Surge)
+    const surge = calculateSurge(hour, dayOfWeek);
+    
+    // Sécurité : Si surge est à 0, le restaurant est fermé
+    if (surge === 0) {
+        throw new Error("Le restaurant est fermé à cette heure");
+    }
+
+    // On applique le multiplicateur UNIQUEMENT sur les frais de livraison
+    const finalDeliveryFee = baseDeliveryFee * surge;
+
+    // 5. Calcul du total de la commande
+    const total = totalAfterPromo + finalDeliveryFee;
+
+    return {
+        subtotal: Number(subtotal.toFixed(2)),
+        discount: Number(discount.toFixed(2)),
+        deliveryFee: Number(finalDeliveryFee.toFixed(2)),
+        surge: Number(surge.toFixed(1)),
+        total: Number(total.toFixed(2))
+    };
+}
+
+
+module.exports = { calculateDeliveryFee, applyPromoCode, calculateSurge, calculateOrderTotal };
