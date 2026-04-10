@@ -1,5 +1,4 @@
 const express = require('express');
-const { isValidEmail } = require('./validators');
 const { calculateOrderTotal, applyPromoCode } = require('./pricing');
 
 const app = express();
