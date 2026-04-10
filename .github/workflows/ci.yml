@@ -1,0 +1,36 @@
+name: CI Pipeline
+
+# Quand est-ce que ce pipeline s'exécute ?
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+# Qu'est-ce qu'il doit faire ?
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest # Le serveur virtuel utilisé
+
+    steps:
+    # 1. Récupérer le code sur le dépôt
+    - name: Récupération du code
+      uses: actions/checkout@v4
+
+    # 2. Installer Node.js
+    - name: Installation de Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20' 
+
+    # 3. Installer les dépendances (Express, Jest, Supertest, etc.)
+    - name: Installation des dépendances
+      run: npm install
+
+    # 4. Lancer le Linter pour vérifier la qualité du code
+    - name: Vérification du code (Linter)
+      run: npm run lint
+
+    # 5. Lancer les tests et vérifier la couverture (échoue si < 80%)
+    - name: Tests et Couverture
+      run: npm run coverage
